@@ -169,16 +169,20 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for('discover'))
     if request.method == "POST":
-        email = request.form.get("email", "").strip()
+        identifier = request.form.get("login_identifier") or request.form.get("email", "")
+        identifier = identifier.strip()
         password = request.form.get("password", "").strip()
 
         try:
-            user = User.query.filter_by(email=email).first()
+            # Allow user to log in with either Email OR Username
+            user = User.query.filter(
+                (User.email == identifier) | (User.username == identifier)
+            ).first()
             if user and check_password_hash(user.password, password):
                 login_user(user)
                 return redirect(url_for("discover"))
             else:
-                flash("Invalid email or password. Access Denied.", "error")
+                flash("Invalid email/username or password. Access Denied.", "error")
         except Exception as e:
             print(f"[ERROR] Login failed: {e}")
             flash("Login failed due to a server error. Please try again later.", "error")
